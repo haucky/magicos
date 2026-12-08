@@ -114,3 +114,7 @@ Hotkeys use [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcut
 - **Chrome via AppleScript** cannot tell pinned tabs apart, so *Close other tabs* closes them as well.
 
 This is a personal tool. Expect rough edges.
+
+## License
+
+[MIT](LICENSE)
