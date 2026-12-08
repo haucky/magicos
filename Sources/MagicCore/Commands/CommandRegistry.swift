@@ -60,10 +60,16 @@ public struct LauncherItem: Identifiable, @unchecked Sendable {
     public var iconPath: String?
     public var score: Double
     public var reasons: [String]
+    /// Builds the detail view for the preview column. Called lazily on a background queue
+    /// (may run AppleScript or read files), only for the highlighted row.
+    public var preview: (() -> Preview?)?
+    /// Window-server id of the window this row stands for (on-screen highlight), if any.
+    public var windowNumber: Int?
     public var action: () throws -> Void
 
     public init(id: String, title: String, subtitle: String, badge: String, iconBundleID: String? = nil,
-                iconPath: String? = nil, score: Double, reasons: [String], action: @escaping () throws -> Void) {
+                iconPath: String? = nil, score: Double, reasons: [String], preview: (() -> Preview?)? = nil,
+                action: @escaping () throws -> Void) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
@@ -72,6 +78,7 @@ public struct LauncherItem: Identifiable, @unchecked Sendable {
         self.iconPath = iconPath
         self.score = score
         self.reasons = reasons
+        self.preview = preview
         self.action = action
     }
 }
@@ -143,9 +150,16 @@ public final class CommandRegistry {
                     icon = ctx.bundleID
                 }
                 let action = c.action
+                let title = c.title
+                let preview = { () -> Preview? in
+                    var facts = [Preview.Fact("Typ", "Befehl")]
+                    if c.appliesTo != nil, let ctx { facts.append(.init("Gilt für", ctx.appName)) }
+                    if !c.keywords.isEmpty { facts.append(.init("Stichwörter", c.keywords.joined(separator: ", "))) }
+                    return Preview(title: title, facts: facts)
+                }
                 items.append(LauncherItem(id: "cmd:\(c.id)", title: c.title, subtitle: subtitle,
                                           badge: "⌘", iconBundleID: icon, score: score, reasons: reasons,
-                                          action: { try action(ctx) }))
+                                          preview: preview, action: { try action(ctx) }))
             }
         }
         for p in providers { items += p.items(for: query) }

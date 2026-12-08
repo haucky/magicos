@@ -56,7 +56,7 @@ public final class FileProvider: LauncherProvider {
             return LauncherItem(id: "file:\(hit.url.path)", title: fileName,
                                 subtitle: CwdResolver.abbreviate(folder) + (hit.isFolder ? " · Ordner" : ""),
                                 badge: hit.isFolder ? "▸" : "◻︎", iconPath: hit.url.path,
-                                score: score, reasons: reasons) {
+                                score: score, reasons: reasons, preview: { PreviewBuilder.file(hit.url) }) {
                 NSWorkspace.shared.open(hit.url)
             }
         }
@@ -144,7 +144,11 @@ public final class ClaudeProvider: LauncherProvider {
         return [LauncherItem(id: "claude", title: "Claude fragen: „\(text)“", subtitle: "Neuer Chat in Firefox · ⌘↩",
                              badge: "✳︎", iconBundleID: browserBundleID,
                              // Always last.
-                             score: -1, reasons: ["immer letzter Eintrag"]) { [weak self] in
+                             score: -1, reasons: ["immer letzter Eintrag"],
+                             preview: { Preview(title: "Claude fragen",
+                                                facts: [.init("Öffnet", "claude.ai – neuer Chat in Firefox"),
+                                                        .init("Tipp", "⌘↩ geht von jeder Zeile aus")],
+                                                sections: [.init("Text", [text])]) }) { [weak self] in
             try self?.ask(text)
         }]
     }

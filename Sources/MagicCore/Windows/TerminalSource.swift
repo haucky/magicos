@@ -155,10 +155,14 @@ public struct TerminalSource: WindowSource {
 
             // Background tabs of a window are "behind" its selected tab.
             let z = tab.zOrder * 10 + (tab.selected ? 0 : tab.tabIndex)
-            return WindowEntry(app: .terminal,
-                               ref: .terminalTab(windowID: tab.windowID, tabIndex: tab.tabIndex, tty: tab.tty),
-                               title: title, subtitle: sub.joined(separator: " · "),
-                               fields: fields, zOrder: z, isMinimized: tab.miniaturized)
+            var entry = WindowEntry(app: .terminal,
+                                    ref: .terminalTab(windowID: tab.windowID, tabIndex: tab.tabIndex, tty: tab.tty),
+                                    title: title, subtitle: sub.joined(separator: " · "),
+                                    fields: fields, zOrder: z, isMinimized: tab.miniaturized, path: cwd)
+            // Terminal's AppleScript window id is the window-server id.
+            entry.windowNumber = tab.windowID
+            entry.isBackgroundTab = !tab.selected
+            return entry
         }
     }
 

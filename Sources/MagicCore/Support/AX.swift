@@ -97,10 +97,19 @@ public enum AX {
 
 /// Private but long-stable API (used by window switchers like AltTab): creates an AX element from a
 /// "remote token". Brute-forcing element ids finds windows the public API hides (other Spaces).
+@_silgen_name("_AXUIElementGetWindow")
+private func _AXUIElementGetWindow(_ element: AXUIElement, _ id: UnsafeMutablePointer<CGWindowID>) -> AXError
+
 @_silgen_name("_AXUIElementCreateWithRemoteToken")
 private func _AXUIElementCreateWithRemoteToken(_ data: CFData) -> Unmanaged<AXUIElement>?
 
 extension AX {
+    /// Window-server id of an AX window (private but long-stable API, used by most window managers).
+    public static func windowNumber(_ window: AXUIElement) -> Int? {
+        var id: CGWindowID = 0
+        return _AXUIElementGetWindow(window, &id) == .success && id != 0 ? Int(id) : nil
+    }
+
     /// Number of real (layer 0, not tiny) windows the window server knows for a pid, on all Spaces.
     static func windowServerCount(pid: pid_t) -> Int {
         guard let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return 0 }

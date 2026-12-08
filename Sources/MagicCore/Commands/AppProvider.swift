@@ -100,7 +100,8 @@ public final class AppProvider: LauncherProvider {
             let isRunning = app.bundleID.map(running.contains) ?? false
             return LauncherItem(id: "app:\(app.url.path)", title: app.name,
                                 subtitle: isRunning ? "Programm · läuft" : "Programm",
-                                badge: "A", iconPath: app.url.path, score: score, reasons: reasons) {
+                                badge: "A", iconPath: app.url.path, score: score, reasons: reasons,
+                                preview: { PreviewBuilder.app(name: app.name, url: app.url, bundleID: app.bundleID) }) {
                 NSWorkspace.shared.openApplication(at: app.url, configuration: .init())
             }
         }

@@ -59,12 +59,26 @@ public final class FocusTracker {
               let bundleID = app.bundleIdentifier, bundleID != ownBundleID,
               let record = current(app: app, bundleID: bundleID) else { return nil }
         let changed = store.record(record)
+        rememberPicture(pid: app.processIdentifier, changed: changed)
         // Save on every change, otherwise at most every 10 s (timestamps only).
         if changed || Date().timeIntervalSince(lastSave) > 10 {
             store.save()
             lastSave = Date()
         }
         return changed ? record : nil
+    }
+
+    private var lastPicture: (number: Int, date: Date)?
+    /// How often the picture of the window you're working in is refreshed.
+    public var pictureInterval: TimeInterval = 10
+
+    /// Keeps a recent picture of the window in use, so previews can show it later even when it's
+    /// on another Space or in full screen (where live capture isn't possible).
+    private func rememberPicture(pid: pid_t, changed: Bool) {
+        guard WindowServer.canCapture, let front = WindowServer.frontWindow(pid: pid) else { return }
+        if !changed, let last = lastPicture, last.number == front.number,
+           Date().timeIntervalSince(last.date) < pictureInterval { return }
+        if WindowServer.capture(number: front.number) != nil { lastPicture = (front.number, Date()) }
     }
 
     func current(app: NSRunningApplication, bundleID: String) -> FocusRecord? {

@@ -9,6 +9,7 @@ magicos – CLI für die Kernlogik
       Präfix "t " = nur Terminal, "f " = nur Finder
   magicos windows focus <id>          z.B. t:12345:2 (IDs aus "list")
   magicos launcher "<query>"          komplette Launcher-Suche (Fenster + Programme + Befehle)
+  magicos preview "<query>" [--limit N]  Vorschau des ersten (bzw. N-ten) Treffers
   magicos terminal last               zum zuletzt benutzten Terminal-Tab springen
   magicos shell recent [<filter>]     zuletzt geloggte Shell-Befehle (zsh-Hook)
   magicos focus history [--limit N]   Fokus-Verlauf (geschrieben von der App)
@@ -92,7 +93,8 @@ case ("windows", "focus"):
     guard let entry = loadEntries().first(where: { $0.id == id }) else { fail("Kein Fenster mit ID \(id)") }
     do { try service.focus(entry) } catch { fail("Fokus fehlgeschlagen: \(error)") }
 
-case ("launcher", _):
+case ("launcher", _), ("preview", _):
+    let showPreview = args[0] == "preview"
     let query = args.dropFirst().joined(separator: " ")
     let registry = CommandRegistry()
     registry.register(WindowProvider(service: service))
@@ -109,9 +111,19 @@ case ("launcher", _):
     while !filesDone && Date() < deadline && !files.searchedFor.isEmpty {
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
     }
-    for (i, item) in registry.items(for: query).prefix(limit).enumerated() {
-        print(String(format: "%2d. %6.2f  ", i + 1, item.score) + "\(pad(item.title, 32)) \(item.subtitle)")
-        for reason in item.reasons { print("              · \(reason)") }
+    let results = registry.items(for: query)
+    if showPreview {
+        // Preview of the n-th hit (--limit N selects it, default: first).
+        let index = min(max(limit == 10 ? 0 : limit - 1, 0), max(results.count - 1, 0))
+        guard results.indices.contains(index) else { fail("Keine Treffer") }
+        let t0 = Date()
+        print(results[index].preview?()?.text ?? "(keine Vorschau)")
+        FileHandle.standardError.write(String(format: "\n⏱ Vorschau in %.0fms\n", Date().timeIntervalSince(t0) * 1000).data(using: .utf8)!)
+    } else {
+        for (i, item) in results.prefix(limit).enumerated() {
+            print(String(format: "%2d. %6.2f  ", i + 1, item.score) + "\(pad(item.title, 32)) \(item.subtitle)")
+            for reason in item.reasons { print("              · \(reason)") }
+        }
     }
 
 case ("shell", "recent"):
@@ -147,6 +159,17 @@ case ("focus", "track"):
 
 case ("ax", _):
     print(AX.isTrusted ? "✓ Bedienungshilfen: erlaubt" : "✗ Bedienungshilfen: nicht erlaubt (für diesen Prozess)")
+
+case ("app", "preview"):
+    let before = (try? FileManager.default.attributesOfItem(atPath: Log.url.path)[.size] as? Int) ?? 0
+    DistributedNotificationCenter.default().postNotificationName(DebugBridge.searchNotification,
+                                                                 object: "#preview:" + args.dropFirst(2).joined(separator: " "),
+                                                                 deliverImmediately: true)
+    Thread.sleep(forTimeInterval: 4)
+    if let h = FileHandle(forReadingAtPath: Log.url.path) {
+        h.seek(toFileOffset: UInt64(before))
+        print(String(decoding: h.readDataToEndOfFile(), as: UTF8.self), terminator: "")
+    }
 
 case ("app", "closetabs-dry"):
     // Walk the "close other tabs" path in the running app without closing anything.

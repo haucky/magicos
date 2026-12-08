@@ -11,6 +11,7 @@ Type a few letters and it finds:
 - **Installed applications**, including Chrome/Safari web apps (PWAs)
 - **Files and folders** from the Spotlight index
 - **Context commands** for the app you were just in, e.g. *Close other tabs* in Firefox, Chrome or Safari, *Close all Finder windows* in Finder
+- **Window preview while browsing results**: the highlighted window's picture is shown at its real position on screen (with a colored frame), without focusing or moving anything; the launcher moves out of the way if it covers it. Files, folders and apps get a details column instead.
 - **Ask Claude**: <kbd>⌘</kbd><kbd>↩</kbd> opens a new claude.ai chat with the typed text in Firefox
 
 Results are ranked by how well every word matches a weighted field (exact > prefix > initials > substring > fuzzy) plus a bonus for recently used windows. To make that bonus possible, magicos keeps its own focus history.
@@ -46,6 +47,7 @@ The certificate is stored in your login keychain and never leaves your Mac.
 |---|---|---|
 | Automation (Terminal, Finder, browsers) | listing and focusing tabs, closing browser tabs | macOS asks on first use |
 | Accessibility | windows of all other apps, Finder background tabs, Firefox tab commands | menu bar icon → *Bedienungshilfen-Zugriff erlauben…*, or System Settings → Privacy & Security → Accessibility |
+| Screen Recording | window pictures in the preview | menu bar icon → *Fensterbilder erlauben (Bildschirmaufnahme)…*, then restart magicos |
 
 magicos registers itself as a login item on first launch. You can turn this off in its settings or under System Settings → General → Login Items.
 
@@ -95,7 +97,8 @@ Sources/
     Focus/              FocusTracker (polls the frontmost window), FocusStore (JSON history)
     Shell/              ShellHistory (reads the zsh hook's SQLite DB)
     Browser/            BrowserTabs (close other tabs: AppleScript / Accessibility)
-    Support/            AppleScript, AX (Accessibility helpers), logging
+    Preview/            Preview model + builders (window, app, file)
+    Support/            AppleScript, AX (Accessibility helpers), WindowServer (frames, window pictures), logging
   MagicApp/             menu bar app, launcher panel (AppKit + SwiftUI), hotkeys
   magicos-cli/          CLI
   magicos-tests/        tests (a plain executable, so no Xcode is needed)
@@ -110,6 +113,7 @@ Hotkeys use [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcut
 - **Everything stays local.** The focus history (`~/Library/Application Support/magicos/focus.json`), the shell command log (`…/magicos/shell.db`) and the debug log (`~/Library/Logs/magicos.log`) are plain local files.
 - **Shell commands can contain secrets.** The hook skips commands that start with a space (like `HIST_IGNORE_SPACE`). If you don't want the log, don't install the hook, or remove its line from `~/.zshrc`.
 - **Windows on other Spaces** are found through the private `_AXUIElementCreateWithRemoteToken` API, the same technique window switchers like AltTab use. If a macOS update removes it, only those windows disappear from the results.
+- **Window pictures** are kept in memory only. macOS can't capture windows on other Spaces or in full screen, so magicos periodically keeps a picture of the window you are working in and shows that (marked with its age).
 - **Firefox has no scripting interface.** *Close other tabs* therefore drives Firefox's own tab context menu through Accessibility. It knows the English and German menu titles.
 - **Chrome via AppleScript** cannot tell pinned tabs apart, so *Close other tabs* closes them as well.
 

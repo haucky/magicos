@@ -57,6 +57,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let n = try FinderSource.closeAllWindows()
             Log.write("close all Finder windows: \(n)")
         })
+        if !WindowServer.canCapture {
+            registry.register(Command(id: "app.capture", title: "magicos: Fensterbilder erlauben (Bildschirmaufnahme)",
+                                      keywords: ["screen recording", "bildschirmaufnahme", "vorschau", "bild"]) {
+                WindowServer.requestCapturePermission()
+                WindowServer.openCaptureSettings()
+            })
+        }
         if !AX.isTrusted {
             registry.register(Command(id: "app.ax", title: "magicos: Bedienungshilfen-Zugriff erlauben",
                                       keywords: ["accessibility", "berechtigung", "fenster", "chrome"]) {
@@ -99,6 +106,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.global().async {
                     do { Log.write("closetabs-dry \(bid): " + (try BrowserTabs.closeOtherTabs(bundleID: bid, pid: app.processIdentifier, dryRun: true))) }
                     catch { Log.write("closetabs-dry \(bid) failed: \(error)") }
+                }
+                return
+            }
+            // "#preview:<query>" → preview of the top hit (built inside the app, with its permissions).
+            if query.hasPrefix("#preview:") {
+                let q = String(query.dropFirst(9))
+                self.registry.refreshProviders()
+                guard let top = self.registry.items(for: q).first, let build = top.preview else {
+                    Log.write("preview: no hit / no preview"); return
+                }
+                DispatchQueue.global().async {
+                    let t0 = Date()
+                    let text = build()?.text ?? "(nil)"
+                    Log.write(String(format: "preview \"%@\" in %.0fms:\n", q, Date().timeIntervalSince(t0) * 1000) + text)
                 }
                 return
             }
@@ -153,6 +174,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !AX.isTrusted {
             menu.addItem(withTitle: "Bedienungshilfen-Zugriff erlauben…", action: #selector(grantAccessibility), keyEquivalent: "")
         }
+        if !WindowServer.canCapture {
+            menu.addItem(withTitle: "Fensterbilder erlauben (Bildschirmaufnahme)…", action: #selector(grantCapture), keyEquivalent: "")
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
@@ -162,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openLauncher() { launcher.show() }
     @objc private func openSettingsAction() { openSettings() }
     @objc private func grantAccessibility() { AX.requestTrust(); AX.openSettings() }
+    @objc private func grantCapture() { WindowServer.requestCapturePermission(); WindowServer.openCaptureSettings() }
 
     func openSettings() {
         if settingsWindow == nil {
@@ -180,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct SettingsView: View {
     @State private var axTrusted = AX.isTrusted
     @State private var autostart = LoginItem.isEnabled
+    @State private var captureAllowed = WindowServer.canCapture
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -198,10 +224,22 @@ struct SettingsView: View {
             }
             Text("Nötig für Fenster aller Apps (z. B. Chrome) und Finder-Tabs.")
                 .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Text(captureAllowed ? "✓ Bildschirmaufnahme erlaubt" : "✗ Bildschirmaufnahme nicht erlaubt")
+                Spacer()
+                if !captureAllowed {
+                    Button("Erlauben…") { WindowServer.requestCapturePermission(); WindowServer.openCaptureSettings() }
+                }
+            }
+            Text("Für Fensterbilder in der Vorschau. Nach dem Erlauben magicos neu starten.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .padding(20)
         .frame(width: 420)
-        .onReceive(timer) { _ in axTrusted = AX.isTrusted }
+        .onReceive(timer) { _ in
+            axTrusted = AX.isTrusted
+            captureAllowed = WindowServer.canCapture
+        }
     }
 }
 

@@ -63,11 +63,18 @@ public struct WindowEntry: Codable, Hashable, Identifiable, Sendable {
     /// Front-to-back position at enumeration time (0 = frontmost). Fallback recency signal.
     public var zOrder: Int
     public var isMinimized: Bool
+    /// Folder of a Terminal tab (working directory) or Finder window, if known.
+    public var path: String?
+    /// Window-server id of the window (for screenshots and the on-screen highlight), if known.
+    public var windowNumber: Int?
+    /// A tab that isn't the visible one in its window (the window's picture shows another tab).
+    public var isBackgroundTab = false
 
     public var id: String { ref.id }
 
     public init(app: WindowApp, ref: WindowRef, title: String, subtitle: String,
-                fields: [SearchField], lastUsed: Date? = nil, zOrder: Int = 0, isMinimized: Bool = false) {
+                fields: [SearchField], lastUsed: Date? = nil, zOrder: Int = 0, isMinimized: Bool = false,
+                path: String? = nil) {
         self.app = app
         self.ref = ref
         self.title = title
@@ -76,6 +83,7 @@ public struct WindowEntry: Codable, Hashable, Identifiable, Sendable {
         self.lastUsed = lastUsed
         self.zOrder = zOrder
         self.isMinimized = isMinimized
+        self.path = path
     }
 }
 

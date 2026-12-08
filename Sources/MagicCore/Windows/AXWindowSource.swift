@@ -48,12 +48,14 @@ public struct AXWindowSource: WindowSource {
                 let title = AX.title(w) ?? ""
                 let minimized = AX.isMinimized(w)
                 var fields = [SearchField("app", appName, weight: Weight.appName)]
+                let number = AX.windowNumber(w)
                 if !title.isEmpty { fields.append(.init("title", title, weight: Weight.title)) }
                 result.append(WindowEntry(
                     app: wa, ref: .axWindow(pid: app.processIdentifier, index: i, title: title),
                     title: title.isEmpty ? appName : title,
                     subtitle: appName + (minimized ? " · minimiert" : "") + (app.isHidden ? " · ausgeblendet" : ""),
                     fields: fields, zOrder: appIndex * 10 + i, isMinimized: minimized))
+                result[result.count - 1].windowNumber = number
             }
         }
         return result

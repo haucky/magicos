@@ -121,10 +121,13 @@ public final class WindowProvider: LauncherProvider {
     public func items(for query: String) -> [LauncherItem] {
         service.search(query, in: cached).map { r in
             let e = r.entry
-            return LauncherItem(id: e.id, title: e.title, subtitle: e.subtitle,
+            var item = LauncherItem(id: e.id, title: e.title, subtitle: e.subtitle,
                                 badge: String(e.app.name.prefix(1)), iconBundleID: e.app.bundleID,
                                 score: r.score, reasons: r.reasons,
+                                preview: { PreviewBuilder.window(e) },
                                 action: { [service] in try service.focus(e) })
+            item.windowNumber = e.windowNumber
+            return item
         }
     }
 }

@@ -152,18 +152,27 @@ public struct FinderSource: WindowSource {
         let windows = try rawWindows()
         let axWindows = (AX.isTrusted ? Self.finderPID.map { AX.windows(AX.app($0)) } : nil) ?? []
 
+        // Finder's AppleScript ids aren't window-server ids: match by frame instead.
+        let serverWindows = Self.finderPID.map { WindowServer.windows(pid: $0) } ?? []
+
         var result: [WindowEntry] = []
         for w in windows {
+            let number = serverWindows.first { WindowServer.sameFrame($0.frame, w.bounds) }?.number
             let tabs = Self.axWindow(for: w, in: axWindows).map(Self.tabs(of:)) ?? []
             if tabs.isEmpty {
-                result.append(entry(window: w, tabIndex: nil, name: w.name, path: w.path, selected: true))
+                var e = entry(window: w, tabIndex: nil, name: w.name, path: w.path, selected: true)
+                e.windowNumber = number
+                result.append(e)
                 continue
             }
             for (i, tab) in tabs.enumerated() {
                 let path = tab.selected
                     ? w.path
                     : store?.records[FocusStore.finderKey(windowID: w.id, name: tab.name)]?.path
-                result.append(entry(window: w, tabIndex: i + 1, name: tab.name, path: path, selected: tab.selected))
+                var e = entry(window: w, tabIndex: i + 1, name: tab.name, path: path, selected: tab.selected)
+                e.windowNumber = number
+                e.isBackgroundTab = !tab.selected
+                result.append(e)
             }
         }
         return result
@@ -179,7 +188,7 @@ public struct FinderSource: WindowSource {
         let z = w.zOrder * 10 + (selected ? 0 : (tabIndex ?? 0))
         return WindowEntry(app: app, ref: .finderTab(windowID: w.id, tabIndex: tabIndex, name: name),
                            title: name, subtitle: sub.joined(separator: " · "),
-                           fields: fields, zOrder: z, isMinimized: w.minimized)
+                           fields: fields, zOrder: z, isMinimized: w.minimized, path: path)
     }
 
     public func focus(_ ref: WindowRef) throws {
