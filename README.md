@@ -10,7 +10,7 @@ Type a few letters and it finds:
 - **Finder windows and tabs**, background tabs included
 - **Installed applications**, including Chrome/Safari web apps (PWAs)
 - **Files and folders** from the Spotlight index
-- **Context commands** for the app you were just in, e.g. *Close other tabs* in Firefox, Chrome or Safari
+- **Context commands** for the app you were just in, e.g. *Close other tabs* in Firefox, Chrome or Safari, *Close all Finder windows* in Finder
 - **Ask Claude**: <kbd>⌘</kbd><kbd>↩</kbd> opens a new claude.ai chat with the typed text in Firefox
 
 Results are ranked by how well every word matches a weighted field (exact > prefix > initials > substring > fuzzy) plus a bonus for recently used windows. To make that bonus possible, magicos keeps its own focus history.

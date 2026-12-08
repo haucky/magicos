@@ -12,7 +12,8 @@ public struct FinderSource: WindowSource {
     public enum Weight {
         public static let name = 3.0
         public static let path = 2.0
-        public static let appName = 0.5
+        // Same as for other apps (AXWindowSource): typing the app name lists its windows.
+        public static let appName = 2.0
     }
 
     public init(store: FocusStore? = nil) {
@@ -124,6 +125,20 @@ public struct FinderSource: WindowSource {
         let c = out.split(separator: AppleScript.US, omittingEmptySubsequences: false).map(String.init)
         guard c.count == 3, let id = Int(c[0]) else { return nil }
         return (id, c[1], cleanPath(c[2]))
+    }
+
+    /// Closes every Finder window (with all its tabs). Returns how many windows were open.
+    @discardableResult
+    public static func closeAllWindows(dryRun: Bool = false) throws -> Int {
+        guard AppleScript.isRunning(WindowApp.finder.bundleID) else { return 0 }
+        let out = try AppleScript.run("""
+        tell application "Finder"
+          set n to count of Finder windows
+          \(dryRun ? "" : "close every Finder window")
+          return n as text
+        end tell
+        """)
+        return Int(out) ?? 0
     }
 
     // MARK: WindowSource

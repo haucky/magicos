@@ -18,7 +18,8 @@ public struct TerminalSource: WindowSource {
         public static let windowTitle = 1.0
         public static let tty = 0.5
         public static let scrollback = 0.2
-        public static let appName = 0.5
+        // Same as for other apps (AXWindowSource): typing the app name lists its windows.
+        public static let appName = 2.0
         public static let runningCommand = 2.5
         public static let gitBranch = 1.5
         public static let command = 1.2

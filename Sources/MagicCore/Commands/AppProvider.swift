@@ -7,6 +7,9 @@ public final class AppProvider: LauncherProvider {
                                      "/System/Library/CoreServices/Applications",
                                      NSHomeDirectory() + "/Applications"]
 
+    /// Single apps outside the scanned folders (CoreServices holds dozens of helper apps we don't want).
+    public static let extraApps = ["/System/Library/CoreServices/Finder.app"]
+
     public struct AppInfo: Sendable {
         public var name: String
         public var url: URL
@@ -74,6 +77,13 @@ public final class AppProvider: LauncherProvider {
             }
         }
         for dir in Self.directories { visit(URL(fileURLWithPath: dir), depth: 1) }
+        for path in extraApps where fm.fileExists(atPath: path) {
+            let url = URL(fileURLWithPath: path)
+            let bundle = Bundle(url: url)
+            guard seen.insert(bundle?.bundleIdentifier ?? path).inserted else { continue }
+            found.append(AppInfo(name: fm.displayName(atPath: path).replacingOccurrences(of: ".app", with: ""),
+                                 url: url, bundleID: bundle?.bundleIdentifier))
+        }
         return found
     }
 

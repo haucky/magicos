@@ -51,6 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         })
+        registry.register(Command(id: "finder.close-all", title: "Alle Finder-Fenster schließen",
+                                  keywords: ["close all windows", "close all finder", "alle fenster schließen"],
+                                  appliesTo: [WindowApp.finder.bundleID]) { _ in
+            let n = try FinderSource.closeAllWindows()
+            Log.write("close all Finder windows: \(n)")
+        })
         if !AX.isTrusted {
             registry.register(Command(id: "app.ax", title: "magicos: Bedienungshilfen-Zugriff erlauben",
                                       keywords: ["accessibility", "berechtigung", "fenster", "chrome"]) {
